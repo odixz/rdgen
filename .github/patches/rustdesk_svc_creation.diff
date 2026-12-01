@@ -1,5 +1,5 @@
---- src/platform/windows.rs	2026-12-01 17:12:14.304246700 +0700
-+++ src/platform/windows.rs	2026-12-01 17:47:57.756146600 +0700
+--- a/src/platform/windows.rs	2026-12-01 17:12:14.304246700 +0700
++++ b/src/platform/windows.rs	2026-12-01 17:47:57.756146600 +0700
 @@ -1852,7 +1852,7 @@
      chcp 65001
      {remove_service}
