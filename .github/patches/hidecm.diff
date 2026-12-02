@@ -263,10 +263,12 @@
                      {
                          allow_err!(tx_from_cm_clone.send(Data::CmErr(err.to_string())));
                      }
-@@ -6422,6 +6421,9 @@
+@@ -6421,7 +6420,10 @@
+         stream = Some(s);
      }
      if stream.is_none() {
-         let args = vec!["--cm"];
+-        let args = vec!["--cm"];
++        let mut args = vec!["--cm"];
 +        if password::hide_cm() {
 +            args.push("--hide");
 +        };
