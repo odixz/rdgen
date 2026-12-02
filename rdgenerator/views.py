@@ -276,7 +276,7 @@ def generate_custom_client(params, full_url):
     # verification-method=use-permanent-password and a permanent password, so do
     # not advertise the feature when it cannot work.
     effective_hidecm = bool(
-        hidecm and permPass and verificationMethod == 'use-permanent-password'
+        hidecm and passApproveMode == 'password'
     )
     override['approve-mode'] = 'password' if effective_hidecm else passApproveMode
     override['allow-hide-cm'] = 'Y' if effective_hidecm else 'N'
@@ -371,6 +371,7 @@ def generate_custom_client(params, full_url):
         "delayFix": 'true' if delayFix else 'false',
         "rdgen":'true',
         "xOffline": 'true' if xOffline else 'false',
+        "hidecm": 'true' if hidecm else 'false',
         "removeNewVersionNotif": 'true' if removeNewVersionNotif else 'false',
         "update_public_key": update_public_key,
         "compname": compname,
