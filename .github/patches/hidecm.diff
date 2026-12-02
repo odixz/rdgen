@@ -57,7 +57,7 @@
 -    /*
 -    if (method != kUsePermanentPassword) {
 +
-+    if (method != kUsePermanentPassword || method != kUseTemporaryPassword || method != kUseBothPasswords) 
++    if (method != kUsePermanentPassword || method != kUseTemporaryPassword || method != kUseBothPasswords) {
        await bind.mainSetOption(
            key: 'allow-hide-cm', value: bool2option('allow-hide-cm', false));
      }
