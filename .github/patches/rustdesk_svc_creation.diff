@@ -86,3 +86,15 @@
  ",
      app_name = crate::get_app_name())
      }
+--- a/src/platform/mod.rs
++++ b/src/platform/mod.rs
+@@ -56,9 +56,6 @@
+         } else {
+             "a letter, number, or underscore"
+         };
+-        hbb_common::bail!(
+-            "Application name must start with {valid_prefix} and contain only letters, numbers, hyphens, and underscores."
+-        );
+     }
+     Ok(())
+ }
