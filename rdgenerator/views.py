@@ -113,7 +113,7 @@ def generate_custom_client(params, full_url):
     appname_display = params.get('appname', '')
     if not appname_display:
         appname_display = "rustdesk"
-    appname = re.sub(r"[:|\\/]", "", appname_display).replace(" ", "")
+    appname = re.sub(r"[:|\\/]", "", appname_display)
     filename = params.get('exename', 'rustdesk')
     compname = params.get('compname', '')
     if not compname:
