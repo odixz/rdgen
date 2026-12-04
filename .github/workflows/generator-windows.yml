@@ -755,6 +755,37 @@ jobs:
             $msiVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
           }
           pushd ./res/msi
+          @'
+          from pathlib import Path
+
+          path = Path("preprocess.py")
+          source = path.read_text(encoding="utf-8")
+
+          old = '''    def read_process_output(args):
+                  process = subprocess.Popen(
+                      f"{dist_app} {args}",
+                      stdout=subprocess.PIPE,
+                      stderr=subprocess.STDOUT,
+                      shell=True,
+                  )
+                  output, _ = process.communicate()
+                  return output.decode("utf-8").strip()'''
+
+          new = '''    def read_process_output(*args):
+                  process = subprocess.run(
+                      [str(dist_app), *args],
+                      stdout=subprocess.PIPE,
+                      stderr=subprocess.STDOUT,
+                      text=True,
+                      check=False,
+                  )
+                  return process.stdout.strip()'''
+
+          if old not in source:
+              raise SystemExit("Could not find the expected read_process_output function in preprocess.py")
+
+          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          '@ | python -
           if ($msiVersion) {
             python preprocess.py --app-name "${{ env.appname }}" --arp -d ../../rustdesk --version "$msiVersion"
           } else {
