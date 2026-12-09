@@ -1,0 +1,180 @@
+--- a/flutter/lib/desktop/pages/desktop_setting_page.dart
++++ b/flutter/lib/desktop/pages/desktop_setting_page.dart
+@@ -1444,8 +1444,8 @@
+             if (usePassword && !isChangePermanentPasswordDisabled())
+               _SubButton('Set permanent password', setPasswordDialog,
+                   permEnabled && !locked),
+-            // if (usePassword)
+-            //   hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
++            if (usePassword)
++              hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
+             if (usePassword) radios[2],
+           ]);
+         })));
+@@ -1668,7 +1668,7 @@
+         value: gFFI.serverModel,
+         child: Consumer<ServerModel>(builder: (context, model, child) {
+           final enableHideCm = model.approveMode == 'password' &&
+-              model.verificationMethod == kUsePermanentPassword;
++              (model.verificationMethod == kUsePermanentPassword || model.verificationMethod == kUseTemporaryPassword || model.verificationMethod == kUseBothPasswords);
+           onHideCmChanged(bool? b) {
+             if (b != null) {
+               bind.mainSetOption(
+--- a/flutter/lib/main.dart
++++ b/flutter/lib/main.dart
+@@ -290,7 +290,6 @@
+     MyTheme.currentThemeMode(),
+   );
+   final hide = await bind.cmGetConfig(name: "hide_cm") == 'true';
+-  gFFI.serverModel.hideCm = hide;
+   if (hide) {
+     await hideCmWindow(isStartup: true);
+   } else {
+--- a/flutter/lib/models/server_model.dart
++++ b/flutter/lib/models/server_model.dart
+@@ -33,7 +33,7 @@
+   bool _fileOk = false;
+   bool _clipboardOk = false;
+   bool _showElevation = false;
+-  bool hideCm = false;
++  bool _hideCm = false;
+   int _connectStatus = 0; // Rendezvous Server status
+   String _verificationMethod = "";
+   String _temporaryPasswordLength = "";
+@@ -66,6 +66,8 @@
+ 
+   bool get clipboardOk => _clipboardOk;
+ 
++  bool get hideCm => _hideCm;
++
+   bool get showElevation => _showElevation;
+ 
+   int get connectStatus => _connectStatus;
+@@ -86,12 +88,12 @@
+ 
+   setVerificationMethod(String method) async {
+     await bind.mainSetOption(key: kOptionVerificationMethod, value: method);
+-    /*
+-    if (method != kUsePermanentPassword) {
++
++    if (method != kUsePermanentPassword || method != kUseTemporaryPassword || method != kUseBothPasswords) {
+       await bind.mainSetOption(
+           key: 'allow-hide-cm', value: bool2option('allow-hide-cm', false));
+     }
+-    */
++
+   }
+ 
+   String get temporaryPasswordLength {
+@@ -108,12 +110,12 @@
+ 
+   setApproveMode(String mode) async {
+     await bind.mainSetOption(key: kOptionApproveMode, value: mode);
+-    /*
++
+     if (mode != 'password') {
+       await bind.mainSetOption(
+           key: 'allow-hide-cm', value: bool2option('allow-hide-cm', false));
+     }
+-    */
++
+   }
+ 
+   bool get allowNumericOneTimePassword => _allowNumericOneTimePassword;
+@@ -136,7 +138,7 @@
+     _emptyIdShow = translate("Generating ...");
+     _serverId = IDTextEditingController(text: _emptyIdShow);
+ 
+-    /*
++
+     // initial _hideCm at startup
+     final verificationMethod =
+         bind.mainGetOptionSync(key: kOptionVerificationMethod);
+@@ -144,10 +146,10 @@
+     _hideCm = option2bool(
+         'allow-hide-cm', bind.mainGetOptionSync(key: 'allow-hide-cm'));
+     if (!(approveMode == 'password' &&
+-        verificationMethod == kUsePermanentPassword)) {
++        (verificationMethod == kUsePermanentPassword || verificationMethod == kUseTemporaryPassword || verificationMethod == kUseBothPasswords))) {
+       _hideCm = false;
+     }
+-    */
++
+ 
+     timerCallback() async {
+       final connectionStatus =
+@@ -172,7 +174,7 @@
+             }
+           } else {
+             _zeroClientLengthCounter = 0;
+-            if (!hideCm) showCmWindow();
++            if (!_hideCm) showCmWindow();
+           }
+         }
+       }
+@@ -234,14 +236,14 @@
+     final approveMode = await bind.mainGetOption(key: kOptionApproveMode);
+     final numericOneTimePassword =
+         await mainGetBoolOption(kOptionAllowNumericOneTimePassword);
+-    /*
++
+     var hideCm = option2bool(
+         'allow-hide-cm', await bind.mainGetOption(key: 'allow-hide-cm'));
+     if (!(approveMode == 'password' &&
+-        verificationMethod == kUsePermanentPassword)) {
++        (verificationMethod == kUsePermanentPassword || verificationMethod == kUseTemporaryPassword || verificationMethod == kUseBothPasswords))) {
+       hideCm = false;
+     }
+-    */
++
+     if (_approveMode != approveMode) {
+       _approveMode = approveMode;
+       update = true;
+@@ -276,7 +278,7 @@
+       _allowNumericOneTimePassword = numericOneTimePassword;
+       update = true;
+     }
+-    /*
++
+     if (_hideCm != hideCm) {
+       _hideCm = hideCm;
+       if (desktopType == DesktopType.cm) {
+@@ -288,7 +290,7 @@
+       }
+       update = true;
+     }
+-    */
++
+     if (update) {
+       notifyListeners();
+     }
+@@ -522,7 +524,7 @@
+     if (desktopType == DesktopType.cm) {
+       if (_clients.isEmpty) {
+         hideCmWindow();
+-      } else if (!hideCm) {
++      } else if (!_hideCm) {
+         showCmWindow();
+       }
+     }
+@@ -566,7 +568,7 @@
+         _clients.removeAt(index_disconnected);
+         tabController.remove(index_disconnected);
+       }
+-      if (desktopType == DesktopType.cm && !hideCm) {
++      if (desktopType == DesktopType.cm && !_hideCm) {
+         showCmWindow();
+       }
+       scrollToBottom();
+--- a/src/platform/mod.rs
++++ b/src/platform/mod.rs
+@@ -56,9 +56,6 @@
+         } else {
+             "a letter, number, or underscore"
+         };
+-        hbb_common::bail!(
+-            "Application name must start with {valid_prefix} and contain only letters, numbers, hyphens, and underscores."
+-        );
+     }
+     Ok(())
+ }
