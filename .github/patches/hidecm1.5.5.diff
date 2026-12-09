@@ -1,6 +1,6 @@
 --- a/flutter/lib/desktop/pages/desktop_setting_page.dart
 +++ b/flutter/lib/desktop/pages/desktop_setting_page.dart
-@@ -1444,8 +1444,8 @@
+@@ -1452,8 +1452,8 @@
              if (usePassword && !isChangePermanentPasswordDisabled())
                _SubButton('Set permanent password', setPasswordDialog,
                    permEnabled && !locked),
@@ -11,7 +11,7 @@
              if (usePassword) radios[2],
            ]);
          })));
-@@ -1668,7 +1668,7 @@
+@@ -1676,7 +1676,7 @@
          value: gFFI.serverModel,
          child: Consumer<ServerModel>(builder: (context, model, child) {
            final enableHideCm = model.approveMode == 'password' &&
