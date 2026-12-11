@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'version to buld'
+        description: 'version to build'
         required: true
         default: ''
         type: string
@@ -426,15 +426,22 @@ jobs:
           sed -i -e 's|{software_update_url ? <UpdateMe /> : ""}||' ./src/ui/index.tis
           #sed -i '/let (request, url) =/,/Ok(())/{/Ok(())/!d}' ./src/common.rs
 
+      - name: hide-cm
+        continue-on-error: false
+        if: env.hidecm == 'true'
+        run: |
+          Invoke-WebRequest -Uri https://raw.githubusercontent.com/odixz/rdgen/refs/heads/dev/.github/patches/hidecm${{ env.VERSION }}.diff -OutFile hidecm.diff
+          git apply hidecm.diff
+
       - name: fix Windows service creation when app name contain whitespace
         uses: nick-fields/retry@v3
         with:
           timeout_minutes: 1
           max_attempts: 3
           shell: pwsh
-          continue_on_error: true
+          continue_on_error: false
           command: |
-            Invoke-WebRequest -Uri https://raw.githubusercontent.com/odixz/rdgen/refs/heads/master/.github/patches/rustdesk_svc_creation.diff -OutFile rustdesk_svc_creation.diff
+            Invoke-WebRequest -Uri https://raw.githubusercontent.com/odixz/rdgen/refs/heads/dev/.github/patches/rustdesk_svc_creation${{ env.VERSION }}.diff -OutFile rustdesk_svc_creation.diff
             git apply rustdesk_svc_creation.diff
 
       - name: Build rustdesk
